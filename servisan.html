@@ -242,6 +242,25 @@ body.dark .template-preview{background:#111827!important;border-color:#475569!im
  #qrPopup .ticket-table>div{font-size:8px!important}
  #qrPopup .qr-brand small{max-width:90px!important}
 }
+/* Cetak khusus printer mini: lebar 50 mm x tinggi 80 mm */
+#notaCetakKecil{display:none}
+@media print{
+ @page{size:50mm 80mm;margin:0}
+ html,body{width:50mm!important;min-width:50mm!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
+ body>*:not(#notaCetakKecil){display:none!important}
+ #notaCetakKecil{display:block!important;position:static!important;width:50mm!important;min-height:80mm!important;padding:2mm!important;margin:0!important;background:#fff!important;color:#000!important;font-family:Arial,sans-serif!important;font-size:7pt!important;line-height:1.15!important;overflow:hidden!important}
+ #notaCetakKecil .pn-head{text-align:center;border-bottom:1px dashed #000;padding-bottom:1.2mm;margin-bottom:1.2mm}
+ #notaCetakKecil .pn-shop{font-size:10pt;font-weight:900;letter-spacing:.2px}
+ #notaCetakKecil .pn-sub{font-size:5.5pt}
+ #notaCetakKecil .pn-title{text-align:center;font-weight:900;font-size:8pt;margin:1mm 0}
+ #notaCetakKecil .pn-barcode{display:block;width:100%;height:10mm;object-fit:contain;margin:.5mm auto}
+ #notaCetakKecil .pn-no{text-align:center;font-size:8pt;font-weight:900;letter-spacing:.5px;margin-bottom:1mm}
+ #notaCetakKecil .pn-section{font-weight:900;border-top:1px solid #000;padding-top:.7mm;margin-top:1mm;font-size:6.5pt}
+ #notaCetakKecil .pn-row{display:flex;gap:1mm;align-items:flex-start;margin:.45mm 0}
+ #notaCetakKecil .pn-label{width:16mm;flex:0 0 16mm;font-weight:700}
+ #notaCetakKecil .pn-value{flex:1;overflow-wrap:anywhere}
+ #notaCetakKecil .pn-foot{text-align:center;border-top:1px dashed #000;margin-top:1.2mm;padding-top:1mm;font-size:5.5pt}
+}
 /* QR NOTA SERVIS — gaya seperti nota penjualan */
 #qrPopup .qr-frame {
   width: 100%;
@@ -479,7 +498,7 @@ body.dark .template-preview{background:#111827!important;border-color:#475569!im
     </div>
     <div class="qr-number barcode-number"><span>NOMOR NOTA</span><strong id="qrNotaNumber">----</strong></div>
    </div>
-   <p class="qr-caption">Scan QR ini untuk melihat detail servis<br>secara online tanpa perlu login.</p>
+   <p class="qr-caption">Pindai barcode untuk melihat detail dan status servis secara online.</p>
   </div>
   <div class="ticket-section">
    <div class="ticket-section-title">● DATA PELANGGAN</div>
@@ -514,11 +533,15 @@ body.dark .template-preview{background:#111827!important;border-color:#475569!im
   </div>
   <div class="ticket-footer">Terima kasih telah mempercayakan servis di<br><strong id="qrNamaKonterFooter">FIXZY</strong><br><span style="font-size:10px;font-style:normal">Software Hardware Solution · <span id="qrAlamatFooter">Nota Servis Digital</span></span></div>
   <div id="qrStatus" class="qr-status">QR memuat...</div>
-  <div class="qr-actions single-action">
-   <button type="button" onclick="downloadQR()">SIMPAN NOTA JPG</button>
+  <div class="qr-actions" style="grid-template-columns:1fr 1fr">
+   <button type="button" onclick="downloadQR()">SIMPAN NOTA JPG &amp; KIRIM WA</button>
+   <button type="button" onclick="cetakNotaKecil()">CETAK NOTA 5 × 8 CM</button>
   </div>
  </div>
 </div>
+
+<!-- Area khusus nota internal untuk printer mini 5 x 8 cm -->
+<div id="notaCetakKecil" aria-hidden="true"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
@@ -1169,6 +1192,40 @@ async function loadJsBarcode(){
   };next();
  });
 }
+function escapeNotaHtml(value){
+ return String(value===undefined||value===null||value===""?"-":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function isiNotaCetakKecil(d){
+ const pay=d.estimasi||{};
+ const barcodeCanvas=$("qrCanvas");
+ let barcodeSrc="";
+ try{if(barcodeCanvas)barcodeSrc=barcodeCanvas.toDataURL("image/png");}catch(e){}
+ const row=(label,value)=>`<div class="pn-row"><span class="pn-label">${escapeNotaHtml(label)}</span><span class="pn-value">${escapeNotaHtml(value)}</span></div>`;
+ const shop=d.namaKonter||getNamaKonter()||"NOTA SERVIS";
+ const alamat=d.alamatKonter||"";
+ const parts=d.penggunaanProduk?.nama||d.produkDigunakan||d.sparepart||"-";
+ $("notaCetakKecil").innerHTML=`
+  <div class="pn-head"><div class="pn-shop">${escapeNotaHtml(shop)}</div><div class="pn-sub">BUKTI PENERIMAAN SERVIS HP</div>${alamat?`<div class="pn-sub">${escapeNotaHtml(alamat)}</div>`:""}</div>
+  <div class="pn-title">NOTA SERVIS</div>
+  ${barcodeSrc?`<img class="pn-barcode" src="${barcodeSrc}" alt="Barcode nota">`:""}
+  <div class="pn-no">${escapeNotaHtml(d.nomorNota)}</div>
+  ${row("Tanggal",d.tanggal)}${row("Status",d.status)}
+  <div class="pn-section">PELANGGAN</div>
+  ${row("Nama",d.pelanggan?.nama)}${row("WhatsApp",getCustomerWa(d))}${row("Alamat",d.pelanggan?.alamat)}
+  <div class="pn-section">PERANGKAT</div>
+  ${row("HP",d.servisan?.brandTipe)}${row("IMEI",d.servisan?.imei)}${row("Keluhan",d.servisan?.jenisKerusakan)}${row("Kelengkapan",(d.servisan?.kelengkapan||[]).join(", "))}${row("PIN/Sandi",d.servisan?.sandi)}${row("Pola",d.servisan?.pola)}
+  <div class="pn-section">SERVIS & PEMBAYARAN</div>
+  ${row("Sparepart",parts)}${row("Teknisi",d.namaTeknisi)}${row("Estimasi",rupiah(d.estimasiBiaya??pay.biayaService??0))}${row("Diskon",rupiah(d.diskon??pay.diskon??0))}${row("Total",rupiah(d.totalBayar??pay.totalBayar??d.total??pay.total??0))}${row("DP",rupiah(d.dp??pay.dp??0))}${row("Sisa",rupiah(d.sisa??pay.sisa??0))}
+  <div class="pn-foot">Mohon simpan nota ini sebagai bukti servis.<br>Terima kasih.</div>`;
+}
+window.cetakNotaKecil=function(){
+ if(!qrCurrentData){alert("Data servis belum tersedia.");return;}
+ isiNotaCetakKecil(qrCurrentData);
+ const restore=()=>{window.removeEventListener("afterprint",restore);};
+ window.addEventListener("afterprint",restore);
+ window.print();
+};
+
 async function showQR(d){
  qrCurrentData=d;
  updateQrBrand(d.namaKonter||getNamaKonter());
@@ -1184,6 +1241,7 @@ async function showQR(d){
  try{
   await loadJsBarcode();
   window.JsBarcode(canvas,nomorLengkap,{format:'CODE128',lineColor:'#000000',background:'#ffffff',width:2.2,height:125,displayValue:false,margin:10});
+  isiNotaCetakKecil(d);
   $('qrStatus').textContent=qrPublicSaved?'Barcode nomor nota siap dipindai.':'Barcode terbentuk, tetapi data cek publik belum berhasil disimpan. Periksa izin cek publik.';
  }catch(e){
   console.error('Barcode gagal dibuat:',e);

@@ -350,7 +350,11 @@ body.dark .template-preview{background:#111827!important;border-color:#475569!im
   <div class="title">Informasi Transaksi</div>
   <input type="hidden" id="nomorNota">
   <input type="hidden" id="barcode">
-  <input type="hidden" id="tanggalNota">
+  <div style="margin:0 0 12px">
+   <label for="tanggalNota">TANGGAL SERVIS</label>
+   <input type="date" id="tanggalNota" autocomplete="off">
+   <small style="display:block;margin-top:5px;color:#64748b;font-size:11px">Pilih tanggal melalui kalender. Tanggal ini akan ikut tersimpan di nota.</small>
+  </div>
   <div class="info">
    <div class="info-row"><span>Nomor Nota</span><b id="infoNota">-</b></div>
    <div class="info-row"><span>Tanggal</span><b id="infoTanggal">-</b></div>
@@ -649,12 +653,28 @@ function makeBarcode(nota){
 function namaProduk(p){return String(p.nama||p.namaProduk||"-")}
 function kodeProduk(p){return String(p.kode||p.kodeProduk||"").trim()}
 function modalProduk(p){return numValue(p.hargaModal??p.modal??p.hpp??p.hargaBeli??0)}
-function dateOnly(){return new Date().toISOString().slice(0,10)}
+function dateOnly(){
+ const d=new Date(),p=n=>String(n).padStart(2,"0");
+ // Gunakan tanggal lokal perangkat, bukan UTC agar tidak bergeser sehari.
+ return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
 
 function setInfo(){
  $("infoNota").textContent=$("nomorNota").value;
- $("infoTanggal").textContent=$("tanggalNota").value;
+ const v=$("tanggalNota").value;
+ if(v){
+  const [y,m,d]=v.split("-");
+  $("infoTanggal").textContent=`${d}-${m}-${y}`;
+ }else{
+  $("infoTanggal").textContent="Pilih tanggal servis";
+ }
 }
+
+// Sinkronkan tampilan tanggal saat pengguna memilih tanggal dari kalender.
+document.addEventListener("DOMContentLoaded",()=>{
+ const tanggal=$("tanggalNota");
+ if(tanggal) tanggal.addEventListener("change",setInfo);
+});
 
 /*
   LOGIKA PEMBAYARAN FIXZY

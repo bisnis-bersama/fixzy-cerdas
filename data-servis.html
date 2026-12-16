@@ -33,7 +33,7 @@ body.dark{background:#0b0f14!important;color:#e5e7eb!important}body.dark .card{b
 <main>
 <div class="card summary" id="dataStats">Memuat data servis...</div>
 <div class="card"><div class="card-title">Pencarian Data Servis</div>
-<div class="search-grid"><div><label>CARI NOTA / NAMA / HP</label><input id="q" placeholder="Ketik nota, nama, no HP, barcode, produk..."></div><div><label>STATUS</label><select id="fStatus"><option value="">Semua Status</option><option value="masuk">Masuk</option><option value="nunggu_sparepart">Nunggu Sparepart</option><option value="proses">Proses</option><option value="selesai">Selesai</option><option value="diambil">Diambil</option><option value="batal">Batal</option></select></div><div><label>FILTER PERIODE</label><select id="fMode"><option value="harian">Harian</option><option value="bulanan">Bulanan</option></select><input id="fTanggal" type="date" style="margin-top:6px"></div><div><label>SCAN / CEK NOMOR NOTA</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px"><button class="btn scan" type="button" onclick="bukaScan()" style="width:100%;height:43px;padding:8px 5px">📷 Scan Barcode</button><button class="btn" type="button" onclick="location.href='scan-barcode.html'" style="width:100%;height:43px;padding:8px 5px;background:#111827;color:#fff">🔎 Cek Nomor Nota</button></div></div></div>
+<div class="search-grid"><div><label>CARI NOTA / NAMA / HP</label><input id="q" placeholder="Ketik nota, nama, no HP, barcode, produk..."></div><div><label>STATUS</label><select id="fStatus"><option value="">Semua Status</option><option value="masuk">Masuk</option><option value="nunggu_sparepart">Nunggu Sparepart</option><option value="proses">Proses</option><option value="selesai">Selesai</option><option value="diambil">Diambil</option><option value="batal">Batal</option></select></div><div><label>FILTER PERIODE</label><select id="fMode"><option value="harian">Harian</option><option value="bulanan">Bulanan</option><option value="rentang">Rentang Tanggal</option></select><input id="fTanggal" type="date" style="margin-top:6px"><div id="fRentang" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><div><label>DARI TANGGAL</label><input id="fDari" type="date"></div><div><label>SAMPAI TANGGAL</label><input id="fSampai" type="date"></div></div></div><div><label>SCAN / CEK NOMOR NOTA</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px"><button class="btn scan" type="button" onclick="bukaScan()" style="width:100%;height:43px;padding:8px 5px">📷 Scan Barcode</button><button class="btn" type="button" onclick="location.href='scan-barcode.html'" style="width:100%;height:43px;padding:8px 5px;background:#111827;color:#fff">🔎 Cek Nomor Nota</button></div></div></div>
 <div id="statusMsg" style="font-size:11px;color:#64748b;margin-top:8px">Menunggu login...</div>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
 <button class="btn" type="button" onclick="bukaImport()" style="background:#ffc107;color:#111827">📥 Import Data Lama</button>
@@ -145,11 +145,11 @@ function sortDateValue(r){
   return Number.isFinite(t)?t:0;
 }
 function filteredRows(){
-  const q=($("q").value||"").toLowerCase().trim(),st=($("fStatus").value||"").toLowerCase().trim(),tg=$("fTanggal").value||"",mode=$("fMode").value||"harian";
+  const q=($("q").value||"").toLowerCase().trim(),st=($("fStatus").value||"").toLowerCase().trim(),tg=$("fTanggal").value||"",mode=$("fMode").value||"harian",dari=$("fDari").value||"",sampai=$("fSampai").value||"";
   return allRows.filter(r=>{
     if(q){const hay=[getNota(r),getNama(r),getWa(r),getTipe(r),getKerusakan(r),getProdukText(r)].join(" ").toLowerCase();if(!hay.includes(q))return false}
     if(st&&getStatus(r)!==st)return false;
-    if(tg&&!(mode==="bulanan"?dateVal(r).startsWith(tg):dateVal(r)===tg))return false;
+    if(mode==="rentang"){if(dari&&dateVal(r)<dari)return false;if(sampai&&dateVal(r)>sampai)return false;}else if(tg&&!(mode==="bulanan"?dateVal(r).startsWith(tg):dateVal(r)===tg))return false;
     return true;
   }).sort((a,b)=>{
     const byDate=sortDateValue(b)-sortDateValue(a);
@@ -450,7 +450,7 @@ function terapkanHasilScan(raw, sumber="barcode"){
  $("q").value=hasil;
  // Reset filter status/tanggal agar hasil scan tidak tersaring oleh filter lama.
  $("fStatus").value="";
- $("fTanggal").value="";
+ $("fTanggal").value="";$("fDari").value="";$("fSampai").value="";
  render();
  const cocok=filteredRows().length>0;
  $("scanResult").textContent=cocok?"✅ "+sumber+" terbaca. Kolom pencarian diisi: "+hasil+". Nota ditemukan.":"✅ "+sumber+" terbaca. Kolom pencarian diisi: "+hasil+", tetapi data servis dengan akhiran nota ini tidak ditemukan.";
@@ -551,12 +551,14 @@ function setDefaultFilterDate(){
 function updateFilterMode(){
  const mode=$("fMode").value||"harian",input=$("fTanggal");
  const current=input.value||new Date().toISOString().slice(0,10);
+ input.style.display=mode==="rentang"?"none":"block";
+ $("fRentang").style.display=mode==="rentang"?"grid":"none";
  input.type=mode==="bulanan"?"month":"date";
- input.value=mode==="bulanan"?current.slice(0,7):current.length===7?current+"-01":current;
+ if(mode!=="rentang")input.value=mode==="bulanan"?current.slice(0,7):current.length===7?current+"-01":current;
  render();
 }
 setDefaultFilterDate();
-$("q").addEventListener("input",render);$("fStatus").addEventListener("change",render);$("fTanggal").addEventListener("change",render);$("fMode").addEventListener("change",updateFilterMode);
+$("q").addEventListener("input",render);$("fStatus").addEventListener("change",render);$("fTanggal").addEventListener("change",render);$("fDari").addEventListener("change",render);$("fSampai").addEventListener("change",render);$("fMode").addEventListener("change",updateFilterMode);
 
 /* =========================
    IMPORT EXCEL / GOOGLE SHEET

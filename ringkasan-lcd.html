@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>FIXZY | Ringkasan LCD Laku</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#f4f6f9;
+  --card:#ffffff;
+  --text:#172033;
+  --muted:#64748b;
+  --border:#e2e8f0;
+  --yellow:#ffc107;
+  --dark:#0b0f14;
+  --green:#15803d;
+  --blue:#2563eb;
+  --red:#dc2626;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  padding-top:86px;
+}
+header{
+  position:fixed!important;
+  top:0!important;left:0!important;right:0!important;
+  width:100%!important;
+  z-index:9999!important;
+  background:#0b0f14!important;
+  color:#fff;
+  border-bottom:3px solid #ffc107;
+  height:74px;
+  display:flex;
+  align-items:center;
+}
+.head{
+  width:100%;max-width:1100px;margin:auto;
+  display:flex;align-items:center;gap:12px;
+  min-height:52px;padding:0 12px;
+}
+.head-logo{
+  width:50px;height:50px;border-radius:14px;
+  object-fit:contain;background:#000;padding:4px;
+  border:1px solid #ffffff20;flex:0 0 50px;
+}
+.head-info{min-width:0;flex:1;line-height:1.2;overflow:hidden}
+.head-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.head h1{font-size:17px;margin:0;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-email{display:block;margin-top:2px;font-size:11px;color:#9ca3af;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role-badge{display:none;align-items:center;padding:4px 8px;border-radius:999px;background:#2563eb;color:#fff;font-size:10px;font-weight:900}
+.head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.head button{border-radius:12px;font-weight:800;cursor:pointer}
+.refresh{background:transparent;color:#fff;border:2px solid #334155;height:40px;padding:0 12px;font-size:12px;white-space:nowrap}
+.dark-toggle{background:#1f2937;color:#facc15;border:2px solid #334155;width:42px;height:40px;padding:0;font-size:17px}
+
+.wrap{max-width:1100px;margin:0 auto;padding:0 12px 50px}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:15px;
+  margin-bottom:13px;
+  box-shadow:0 4px 14px #0f172a08;
+}
+.title{
+  font-size:16px;font-weight:900;
+  margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.subtitle{font-size:12px;color:var(--muted);margin-top:-4px;margin-bottom:12px;line-height:1.45}
+
+/* Filter Bar */
+.filter-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  align-items:end;
+}
+.field label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px}
+.field input,.field select{
+  width:100%;min-height:40px;
+  border:1px solid #cbd5e1;border-radius:10px;
+  padding:8px 10px;font:inherit;font-size:13px;
+  background:#fff;color:var(--text);
+}
+.toggle-row{
+  display:flex;align-items:center;gap:8px;
+  margin-top:10px;font-size:12px;font-weight:700;color:var(--muted);
+}
+.toggle-row input{width:17px;height:17px;accent-color:#111827;cursor:pointer}
+
+/* KPI Grid */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin-bottom:13px;
+}
+.kpi{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:14px;
+  box-shadow:0 4px 12px #0f172a08;
+  border-left:5px solid var(--yellow);
+}
+.kpi.green{border-left-color:var(--green)}
+.kpi.blue{border-left-color:var(--blue)}
+.kpi.dark{border-left-color:#111827}
+.kpi-label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.kpi-value{font-size:24px;font-weight:900;margin:6px 0 3px;overflow-wrap:anywhere}
+.kpi-value.small{font-size:16px;line-height:1.25}
+.kpi-sub{font-size:11px;color:var(--muted)}
+
+/* Tabs */
+.tabs{
+  display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;
+}
+.tab-btn{
+  border:2px solid #111827;
+  background:#fff;color:#111827;
+  border-radius:10px;padding:10px 14px;
+  font-weight:900;font-size:13px;cursor:pointer;
+}
+.tab-btn.active{
+  background:#ffc107;color:#111;
+}
+
+/* Badges & Tables */
+.tablewrap{overflow:auto;border-radius:10px;border:1px solid var(--border)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+th{background:#f8fafc;font-weight:900;color:#334155;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:#f8fafc}
+.rank{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:8px;
+  font-weight:900;font-size:12px;
+  background:#e2e8f0;color:#1e293b;
+}
+.rank.top1{background:#ffc107;color:#111}
+.rank.top2{background:#cbd5e1;color:#111}
+.rank.top3{background:#fed7aa;color:#9a3412}
+
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 8px;border-radius:999px;
+  font-size:11px;font-weight:900;white-space:nowrap;
+}
+.badge-hot{background:#fee2e2;color:#b91c1c}
+.badge-sale{background:#dcfce7;color:#15803d}
+.badge-srv{background:#dbeafe;color:#1d4ed8}
+.badge-both{background:#fef3c7;color:#92400e}
+
+.bar-wrap{width:100%;max-width:160px;height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:4px}
+.bar-fill{height:100%;background:#ffc107;border-radius:999px}
+
+.notice{padding:11px 13px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:12px;margin-bottom:12px;display:none;line-height:1.45}
+.notice.show{display:block}
+.notice.error{background:#fee2e2;color:#991b1b}
+
+.empty-state{text-align:center;padding:30px 14px;color:var(--muted);font-size:13px;line-height:1.6}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:9px 13px;font-weight:900;font-size:12px;cursor:pointer}
+.btn-yellow{background:#ffc107;color:#111}
+.btn-dark{background:#111827;color:#fff}
+.btn-green{background:#15803d;color:#fff}
+
+.loading{
+  position:fixed;inset:0;background:#0008;
+  display:none;align-items:center;justify-content:center;z-index:10000;
+}
+.loading.show{display:flex}
+.loading div{background:#fff;color:#111;padding:20px 24px;border-radius:12px;font-weight:900}
+
+/* Dark Mode */
+body.dark{background:#0b1220!important;color:#e5e7eb!important;--bg:#0b1220;--card:#111827;--text:#e5e7eb;--muted:#94a3b8;--border:#334155}
+body.dark .field input,body.dark .field select{background:#0f172a!important;color:#e5e7eb!important;border-color:#475569!important}
+body.dark th{background:#0f172a!important;color:#cbd5e1!important}
+body.dark tr:hover td{background:#1e293b!important}
+body.dark .tab-btn{background:#0f172a;color:#e5e7eb;border-color:#475569}
+body.dark .tab-btn.active{background:#ffc107;color:#111;border-color:#ffc107}
+body.dark .bar-wrap{background:#334155}
+body.dark .rank{background:#334155;color:#e2e8f0}
+body.dark .rank.top1{background:#ffc107;color:#111}
+
+@media(max-width:780px){
+  .filter-grid,.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+  .head h1{font-size:15px}
+  .filter-grid,.kpi-grid{grid-template-columns:1fr}
+  .kpi-value{font-size:21px}
+}
+@media print{
+  header,.tabs,.filter-card,.actions,.dark-toggle{display:none!important}
+  body{padding-top:0;background:#fff!important}
+  .card{box-shadow:none;border:1px solid #cbd5e1}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <img class="head-logo" src="logo.png" alt="FIXZY" onerror="this.style.display='none'">
+    <div class="head-info">
+      <div class="head-title-row">
+        <h1>Ringkasan LCD Laku</h1>
+        <span id="roleBadge" class="role-badge"></span>
+      </div>
+      <span id="headerEmail" class="head-email">-</span>
+    </div>
+    <div class="head-actions">
+      <button class="refresh" type="button" onclick="loadData()">↻ Refresh</button>
+      <button id="darkToggle" class="dark-toggle" type="button">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="statusNotice" class="notice"></div>
+
+  <section class="card filter-card">
+    <div class="title">
+      <span>🔎 Filter & Pengaturan Data</span>
+      <div class="actions">
+        <button class="btn btn-green" type="button" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-dark" type="button" onclick="window.print()">🖨 Cetak</button>
+      </div>
+    </div>
+    <div class="filter-grid">
+      <div class="field">
+        <label>Rentang "Minggu Ini"</label>
+        <select id="weekRange">
+          <option value="7">7 Hari Terakhir</option>
+          <option value="thisweek">Senin – Minggu Ini</option>
+          <option value="30">30 Hari Terakhir</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sumber Data</label>
+        <select id="sourceFilter">
+          <option value="all">Gabungan (Penjualan + Servis)</option>
+          <option value="penjualan">Hanya Penjualan Langsung</option>
+          <option value="servis">Hanya Pemakaian Servis</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Cari Tipe / Nama LCD</label>
+        <input id="searchInput" placeholder="Contoh: A12, Redmi, Vivo...">
+      </div>
+      <div class="field">
+        <label>Urutkan Berdasarkan</label>
+        <select id="sortBy">
+          <option value="qty">Jumlah Terjual (Terbanyak)</option>
+          <option value="trx">Frekuensi Transaksi</option>
+          <option value="omzet">Total Omzet Penjualan</option>
+        </select>
+      </div>
+    </div>
+    <label class="toggle-row">
+      <input type="checkbox" id="onlyLcd" checked>
+      <span>Filter khusus produk LCD saja (mengandung kata "LCD", "Layar", "Touchscreen", "TS", "OG", "Incell", "OLED", "AMOLED")</span>
+    </label>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">LCD Laku Minggu Ini</div>
+      <div class="kpi-value" id="kpiWeekQty">0 pcs</div>
+      <div class="kpi-sub" id="kpiWeekPeriod">-</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Omzet Jual Minggu Ini</div>
+      <div class="kpi-value" id="kpiWeekOmzet">Rp 0</div>
+      <div class="kpi-sub" id="kpiWeekTrx">0 transaksi tercatat</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">LCD Paling Sering Laku</div>
+      <div class="kpi-value small" id="kpiTopName">-</div>
+      <div class="kpi-sub" id="kpiTopSub">Sepanjang waktu</div>
+    </div>
+    <div class="kpi dark">
+      <div class="kpi-label">Total LCD Keluar (All-Time)</div>
+      <div class="kpi-value" id="kpiAllQty">0 pcs</div>
+      <div class="kpi-sub" id="kpiAllTypes">0 tipe berbeda</div>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <button class="tab-btn active" type="button" data-tab="week" onclick="switchTab('week')">📅 Laku Minggu Ini</button>
+    <button class="tab-btn" type="button" data-tab="all" onclick="switchTab('all')">🔥 Sering Laku (Terlaris)</button>
+    <button class="tab-btn" type="button" data-tab="detail" onclick="switchTab('detail')">📋 Riwayat Transaksi LCD</button>
+  </div>
+
+  <!-- TAB 1: MINGGU INI -->
+  <section id="tabWeek" class="card">
+    <div class="title">
+      <span>📅 Ringkasan LCD yang Laku Minggu Ini</span>
+      <span id="weekCountBadge" class="badge badge-both">0 tipe</span>
+    </div>
+    <div class="subtitle" id="weekSubtitle">Menampilkan daftar LCD yang terjual atau terpakai servis dalam periode minggu ini.</div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:46px">#</th>
+            <th>Nama LCD / Sparepart</th>
+            <th>Sumber</th>
+            <th>Qty Keluar</th>
+            <th>Transaksi</th>
+            <th>Omzet (Penjualan)</th>
+            <th>Terakhir Laku</th>
+          </tr>
+        </thead>
+        <tbody id="weekBody">
+          <tr><td colspan="7" class="empty-state">Menunggu login akun FIXZY...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: SERING LAKU / TERLARIS -->
+  <section id="tabAll" class="card" style="display:none">
+    <div class="title">
+      <span>🔥 Peringkat LCD yang Paling Sering Laku</span>
+      <span id="allCountBadge" class="badge badge-hot">0 tipe</span>
+    </div>
+    <div class="subtitle">Cocok untuk acuan restock — semakin tinggi frekuensi & qty, semakin wajib stok selalu tersedia.</div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:46px">#</th>
+            <th>Nama LCD / Sparepart</th>
+            <th>Sumber</th>
+            <th>Total Qty</th>
+            <th>Populer</th>
+            <th>Jml Trx</th>
+            <th>Minggu Ini</th>
+            <th>Total Omzet</th>
+          </tr>
+        </thead>
+        <tbody id="allBody">
+          <tr><td colspan="8" class="empty-state">Menunggu login akun FIXZY...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: RIWAYAT DETAIL -->
+  <section id="tabDetail" class="card" style="display:none">
+    <div class="title">
+      <span>📋 Riwayat Transaksi LCD (Minggu Ini)</span>
+      <span id="detailCountBadge" class="badge badge-srv">0 baris</span>
+    </div>
+    <div class="subtitle">Rincian nota penjualan dan servis yang menggunakan LCD pada periode terpilih.</div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>No. Nota</th>
+            <th>Sumber</th>
+            <th>Pelanggan</th>
+            <th>Nama LCD</th>
+            <th>Qty</th>
+            <th>Nominal</th>
+          </tr>
+        </thead>
+        <tbody id="detailBody">
+          <tr><td colspan="7" class="empty-state">Menunggu login akun FIXZY...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="loading" class="loading"><div>Memuat data penjualan & servis...</div></div>
+
+<script type="module">
+import {initializeApp, getApps, getApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {getAuth, onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getFirestore, doc, getDoc, collection, getDocs, query, where} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+
+const cfg = {
+  apiKey:"AIzaSyC_PcarMTT5Un7qfSLzf92o5OGn5rginsI",
+  authDomain:"fixzy-update.firebaseapp.com",
+  projectId:"fixzy-update",
+  storageBucket:"fixzy-update.firebasestorage.app",
+  messagingSenderId:"995892519622",
+  appId:"1:995892519622:web:fa41047944d8e5b35d6dc7"
+};
+
+const app = getApps().length ? getApp() : initializeApp(cfg);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const money = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const normKey = s => String(s ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+let uid = null, ownerUid = null;
+let rawSales = [], rawServices = [];
+let activeTab = 'week';
+let lastWeekAgg = [], lastAllAgg = [];
+
+function showNotice(text, isError = false) {
+  const el = $('statusNotice');
+  if (!text) { el.classList.remove('show'); return; }
+  el.textContent = text;
+  el.className = 'notice show' + (isError ? ' error' : '');
+}
+
+function isCanceled(status) {
+  const st = clean(status);
+  return ['batal', 'dibatalkan', 'cancel', 'canceled', 'cancelled'].includes(st);
+}
+
+function isLcdName(name) {
+  const t = clean(name);
+  if (!t) return false;
+  return /(lcd|layar|touchscreen|touch|ts|incell|oled|amoled|super\s*amoled|ips|og|fullset|display)/i.test(t) || t.includes('lcd');
+}
+
+function toDateStr(val) {
+  if (!val) return '';
+  if (typeof val === 'string') {
+    const m = val.match(/(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+  }
+  if (val.toDate && typeof val.toDate === 'function') {
+    return val.toDate().toLocaleDateString('en-CA');
+  }
+  if (val.seconds) {
+    return new Date(val.seconds * 1000).toLocaleDateString('en-CA');
+  }
+  return '';
+}
+
+function getPeriodBounds() {
+  const mode = $('weekRange').value;
+  const now = new Date();
+  const todayStr = now.toLocaleDateString('en-CA');
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (mode === 'thisweek') {
+    const day = start.getDay(); // 0=Minggu, 1=Senin
+    const diff = day === 0 ? 6 : day - 1;
+    start.setDate(start.getDate() - diff);
+  } else if (mode === '30') {
+    start.setDate(start.getDate() - 29);
+  } else {
+    start.setDate(start.getDate() - 6);
+  }
+  const startStr = start.toLocaleDateString('en-CA');
+  return { startStr, endStr: todayStr };
+}
+
+function formatDateID(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '-';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+async function fetchCollectionByOwners(colName) {
+  const found = new Map();
+  const owners = [...new Set([ownerUid, uid].filter(Boolean))];
+  for (const field of ['ownerUid', 'uid', 'createdBy']) {
+    for (const owner of owners) {
+      try {
+        const snap = await getDocs(query(collection(db, colName), where(field, '==', owner)));
+        snap.forEach(d => found.set(d.id, { id: d.id, ...d.data() }));
+      } catch (e) {
+        console.warn(`Gagal baca ${colName} (${field}=${owner}):`, e);
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+window.loadData = async () => {
+  if (!uid) {
+    showNotice('Silakan login ke FIXZY terlebih dahulu.', true);
+    return;
+  }
+  $('loading').classList.add('show');
+  showNotice('');
+  try {
+    const profileSnap = await getDoc(doc(db, 'users', uid)).catch(() => null);
+    const prof = profileSnap?.exists() ? (profileSnap.data() || {}) : {};
+    ownerUid = String(prof.ownerUid || prof.ownerId || uid);
+    const role = String(prof.role || prof.peran || 'owner').toLowerCase();
+    $('roleBadge').textContent = (role === 'employee' || role === 'karyawan') ? 'EMPLOYEE' : role.toUpperCase();
+    $('roleBadge').style.display = 'inline-flex';
+
+    const [sales, services] = await Promise.all([
+      fetchCollectionByOwners('penjualan'),
+      fetchCollectionByOwners('servis')
+    ]);
+    rawSales = sales;
+    rawServices = services;
+    renderAll();
+  } catch (e) {
+    console.error(e);
+    showNotice('Gagal memuat data: ' + e.message, true);
+  } finally {
+    $('loading').classList.remove('show');
+  }
+};
+
+function extractRecords() {
+  const records = [];
+  const onlyLcd = $('onlyLcd').checked;
+  const sourceFilter = $('sourceFilter').value;
+
+  // 1. Dari koleksi penjualan
+  if (sourceFilter === 'all' || sourceFilter === 'penjualan') {
+    for (const s of rawSales) {
+      if (isCanceled(s.status || s.paymentStatus)) continue;
+      const tanggal = toDateStr(s.tanggal) || toDateStr(s.createdAt);
+      const nota = s.nota || s.nomorNota || s.id;
+      const pelanggan = s.pelanggan?.nama || s.namaPelanggan || 'Pelanggan';
+      const items = Array.isArray(s.items) ? s.items : [];
+      for (const it of items) {
+        const nama = String(it.nama || it.namaProduk || it.productName || it.produk || '').trim();
+        if (!nama) continue;
+        if (onlyLcd && !isLcdName(nama)) continue;
+        const qty = Math.max(1, Number(it.qty ?? it.jumlah ?? it.quantity ?? 1) || 1);
+        const subtotal = Number(it.subtotal ?? (Number(it.harga || 0) * qty)) || 0;
+        records.push({
+          source: 'penjualan',
+          tanggal,
+          nota,
+          pelanggan,
+          nama,
+          kode: String(it.kode || it.sku || '').trim(),
+          qty,
+          nominal: subtotal
+        });
+      }
+    }
+  }
+
+  // 2. Dari koleksi servis
+  if (sourceFilter === 'all' || sourceFilter === 'servis') {
+    for (const sv of rawServices) {
+      if (isCanceled(sv.status || sv.statusServis)) continue;
+      const tanggal = toDateStr(sv.tanggal) || toDateStr(sv.createdAt);
+      const nota = sv.nomorNota || sv.id;
+      const pelanggan = sv.pelanggan?.nama || sv.namaPelanggan || 'Pelanggan';
+      let list = [];
+      if (sv.penggunaanProduk && typeof sv.penggunaanProduk === 'object' && sv.penggunaanProduk.nama) {
+        list = [sv.penggunaanProduk];
+      } else if (Array.isArray(sv.items) && sv.items.length) {
+        list = sv.items;
+      } else if (Array.isArray(sv.produkList) && sv.produkList.length) {
+        list = sv.produkList;
+      } else if (sv.produkDigunakan || sv.sparepart) {
+        list = [{ nama: String(sv.produkDigunakan || sv.sparepart), qty: 1, totalModal: 0 }];
+      }
+
+      for (const it of list) {
+        const nama = String(it.nama || it.namaProduk || it.produk || '').trim();
+        if (!nama) continue;
+        if (onlyLcd && !isLcdName(nama)) continue;
+        const qty = Math.max(1, Number(it.qty ?? it.jumlah ?? 1) || 1);
+        records.push({
+          source: 'servis',
+          tanggal,
+          nota,
+          pelanggan,
+          nama,
+          kode: String(it.kode || it.kodeProduk || '').trim(),
+          qty,
+          nominal: Number(sv.totalBayar ?? sv.total ?? it.totalModal ?? 0) || 0
+        });
+      }
+    }
+  }
+
+  return records;
+}
+
+function aggregate(records) {
+  const map = new Map();
+  for (const r of records) {
+    const key = normKey(r.nama);
+    if (!key) continue;
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        nama: r.nama,
+        kode: r.kode,
+        qty: 0,
+        trx: 0,
+        omzet: 0,
+        fromSale: 0,
+        fromService: 0,
+        lastDate: ''
+      });
+    }
+    const row = map.get(key);
+    row.qty += r.qty;
+    row.trx += 1;
+    if (r.source === 'penjualan') {
+      row.fromSale += r.qty;
+      row.omzet += r.nominal;
+    } else {
+      row.fromService += r.qty;
+    }
+    if (r.tanggal && (!row.lastDate || r.tanggal > row.lastDate)) {
+      row.lastDate = r.tanggal;
+    }
+  }
+  return [...map.values()];
+}
+
+function sortList(list) {
+  const sortBy = $('sortBy').value;
+  return list.sort((a, b) => {
+    if (sortBy === 'trx') return b.trx - a.trx || b.qty - a.qty;
+    if (sortBy === 'omzet') return b.omzet - a.omzet || b.qty - a.qty;
+    return b.qty - a.qty || b.trx - a.trx;
+  });
+}
+
+function sourceBadge(row) {
+  if (row.fromSale > 0 && row.fromService > 0) {
+    return `<span class="badge badge-both">Jual ${row.fromSale} · Servis ${row.fromService}</span>`;
+  }
+  if (row.fromSale > 0) {
+    return `<span class="badge badge-sale">Penjualan</span>`;
+  }
+  return `<span class="badge badge-srv">Servis</span>`;
+}
+
+function rankEl(i) {
+  const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+  return `<span class="rank ${cls}">${i + 1}</span>`;
+}
+
+function renderAll() {
+  const { startStr, endStr } = getPeriodBounds();
+  const q = clean($('searchInput').value);
+
+  const allRecords = extractRecords().filter(r => !q || clean(r.nama + ' ' + r.kode + ' ' + r.pelanggan).includes(q));
+  const weekRecords = allRecords.filter(r => r.tanggal && r.tanggal >= startStr && r.tanggal <= endStr);
+
+  const weekAgg = sortList(aggregate(weekRecords));
+  const allAgg = sortList(aggregate(allRecords));
+  const weekMap = new Map(weekAgg.map(x => [x.key, x.qty]));
+
+  lastWeekAgg = weekAgg;
+  lastAllAgg = allAgg;
+
+  // Update KPI
+  const weekQty = weekRecords.reduce((s, r) => s + r.qty, 0);
+  const weekOmzet = weekRecords.filter(r => r.source === 'penjualan').reduce((s, r) => s + r.nominal, 0);
+  const allQty = allRecords.reduce((s, r) => s + r.qty, 0);
+
+  $('kpiWeekQty').textContent = `${weekQty} pcs`;
+  $('kpiWeekPeriod').textContent = `${formatDateID(startStr)} – ${formatDateID(endStr)}`;
+  $('kpiWeekOmzet').textContent = money(weekOmzet);
+  $('kpiWeekTrx').textContent = `${weekRecords.length} item transaksi`;
+  $('kpiAllQty').textContent = `${allQty} pcs`;
+  $('kpiAllTypes').textContent = `${allAgg.length} tipe berbeda`;
+
+  if (allAgg.length) {
+    $('kpiTopName').textContent = allAgg[0].nama;
+    $('kpiTopSub').textContent = `${allAgg[0].qty} pcs keluar (${allAgg[0].trx}x transaksi)`;
+  } else {
+    $('kpiTopName').textContent = '-';
+    $('kpiTopSub').textContent = 'Belum ada data';
+  }
+
+  $('weekCountBadge').textContent = `${weekAgg.length} tipe`;
+  $('allCountBadge').textContent = `${allAgg.length} tipe`;
+  $('detailCountBadge').textContent = `${weekRecords.length} baris`;
+  $('weekSubtitle').textContent = `Periode: ${formatDateID(startStr)} s/d ${formatDateID(endStr)}. Total ${weekQty} pcs LCD keluar.`;
+
+  // Render Tab 1: Minggu Ini
+  $('weekBody').innerHTML = weekAgg.length
+    ? weekAgg.map((r, i) => `
+      <tr>
+        <td>${rankEl(i)}</td>
+        <td><b>${esc(r.nama)}</b>${r.kode ? `<div style="font-size:11px;color:#64748b">${esc(r.kode)}</div>` : ''}</td>
+        <td>${sourceBadge(r)}</td>
+        <td><b>${r.qty} pcs</b></td>
+        <td>${r.trx}x</td>
+        <td>${r.omzet > 0 ? money(r.omzet) : '-'}</td>
+        <td>${formatDateID(r.lastDate)}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" class="empty-state">Belum ada LCD yang tercatat laku/terpakai pada periode ${formatDateID(startStr)} – ${formatDateID(endStr)}.</td></tr>`;
+
+  // Render Tab 2: Sering Laku (All-Time)
+  const maxQty = allAgg.length ? Math.max(...allAgg.map(x => x.qty)) : 1;
+  $('allBody').innerHTML = allAgg.length
+    ? allAgg.map((r, i) => {
+        const pct = Math.max(8, Math.round((r.qty / maxQty) * 100));
+        const wq = weekMap.get(r.key) || 0;
+        return `
+        <tr>
+          <td>${rankEl(i)}</td>
+          <td><b>${esc(r.nama)}</b>${r.kode ? `<div style="font-size:11px;color:#64748b">${esc(r.kode)}</div>` : ''}</td>
+          <td>${sourceBadge(r)}</td>
+          <td><b>${r.qty} pcs</b></td>
+          <td>
+            <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </td>
+          <td>${r.trx}x</td>
+          <td>${wq > 0 ? `<span class="badge badge-sale">+${wq} pcs</span>` : '<span style="color:#94a3b8">-</span>'}</td>
+          <td>${r.omzet > 0 ? money(r.omzet) : '-'}</td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="8" class="empty-state">Belum ada riwayat penjualan atau servis LCD.</td></tr>`;
+
+  // Render Tab 3: Riwayat Detail Minggu Ini
+  const sortedDetail = [...weekRecords].sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+  $('detailBody').innerHTML = sortedDetail.length
+    ? sortedDetail.map(r => `
+      <tr>
+        <td>${formatDateID(r.tanggal)}</td>
+        <td><b>${esc(r.nota)}</b></td>
+        <td><span class="badge ${r.source === 'penjualan' ? 'badge-sale' : 'badge-srv'}">${r.source === 'penjualan' ? 'Penjualan' : 'Servis'}</span></td>
+        <td>${esc(r.pelanggan)}</td>
+        <td><b>${esc(r.nama)}</b></td>
+        <td>${r.qty} pcs</td>
+        <td>${r.source === 'penjualan' ? money(r.nominal) : '<span style="color:#64748b">Via Servis</span>'}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" class="empty-state">Tidak ada transaksi detail pada periode ini.</td></tr>`;
+}
+
+window.switchTab = tab => {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $('tabWeek').style.display = tab === 'week' ? 'block' : 'none';
+  $('tabAll').style.display = tab === 'all' ? 'block' : 'none';
+  $('tabDetail').style.display = tab === 'detail' ? 'block' : 'none';
+};
+
+window.exportCSV = () => {
+  const data = activeTab === 'week' ? lastWeekAgg : lastAllAgg;
+  if (!data.length) { alert('Tidak ada data untuk diexport.'); return; }
+  const label = activeTab === 'week' ? 'minggu-ini' : 'sering-laku';
+  const rows = [['Peringkat', 'Nama LCD', 'Kode', 'Total Qty', 'Qty Penjualan', 'Qty Servis', 'Frekuensi Trx', 'Omzet Penjualan', 'Terakhir Laku']];
+  data.forEach((r, i) => {
+    rows.push([i + 1, `"${String(r.nama).replace(/"/g, '""')}"`, r.kode || '', r.qty, r.fromSale, r.fromService, r.trx, r.omzet, r.lastDate || '']);
+  });
+  const csv = '﻿' + rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ringkasan-lcd-${label}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+
+['weekRange', 'sourceFilter', 'sortBy', 'onlyLcd'].forEach(id => $(id).addEventListener('change', renderAll));
+$('searchInput').addEventListener('input', renderAll);
+
+$('darkToggle').addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  $('darkToggle').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+});
+
+onAuthStateChanged(auth, user => {
+  uid = user?.uid || null;
+  $('headerEmail').textContent = user ? (user.email || 'Akun FIXZY') : 'Belum login';
+  if (user) {
+    loadData();
+  } else {
+    $('roleBadge').style.display = 'none';
+    showNotice('Belum login. Buka halaman ini dari aplikasi FIXZY yang sudah login.', true);
+  }
+});
+</script>
+</body>
+</html>
